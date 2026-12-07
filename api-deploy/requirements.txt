@@ -1,0 +1,3 @@
+fastapi
+httpx
+google-transit-gtfs-realtime-bindings
