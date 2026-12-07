@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
-const API = import.meta.env.VITE_API_BASE_URL || (location.hostname === 'localhost' ? 'http://localhost:8000' : '/api');
+const API = import.meta.env.VITE_API_BASE_URL || (location.hostname === 'localhost' ? 'http://localhost:8000' : 'https://transitpulse-api-sage.vercel.app/api');
 const routes = ['134', '134D', '131', '85', '985'];
 const stops = [{ id: '4701', name: 'Example Way at Maple Dr', note: 'Home stop' }, { id: '4706', name: 'Example Way at Maple Dr South Side', note: 'Return stop' }, { id: '14766', name: 'Scarborough Centre Station', note: 'Walmart / STC' }];
 type Vehicle = { id: string; route_id?: string; latitude: number; longitude: number; timestamp?: string; stale: boolean };
