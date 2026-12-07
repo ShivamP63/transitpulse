@@ -2,7 +2,9 @@ from datetime import datetime, timezone
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from .config import settings
-from .gtfs import fetch_feed, parse_vehicles, parse_alerts
+from .gtfs import fetch_feed, parse_vehicles, parse_alerts, parse_trip_updates
+import json
+from pathlib import Path
 
 app=FastAPI(title="TransitPulse API", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173","http://localhost:4173"], allow_credentials=False, allow_methods=["GET"], allow_headers=["*"])
@@ -31,6 +33,20 @@ async def alerts():
 
 @app.get("/arrivals")
 async def arrivals(stop_id: str):
-    # Stop-specific prediction joining needs the current static GTFS bundle. Until that bundle is configured,
-    # return an explicit unavailable state rather than fabricated or schedule-only data.
-    return {"stop_id":stop_id,"source":"TTC GTFS-Realtime trips","status":"unavailable","reason":"Static TTC GTFS stop/trip index is not configured yet; no arrival values are fabricated.","arrivals":[]}
+    """Join genuine TTC trip updates with the checked-in priority-route schedule index."""
+    index_path = Path(__file__).resolve().parents[1] / "data" / "priority.json"
+    if not index_path.exists():
+        return {"stop_id":stop_id,"source":"TTC GTFS-Realtime trips","status":"unavailable","reason":"Priority static GTFS index is not configured; no arrival values are fabricated.","arrivals":[]}
+    index=json.loads(index_path.read_text())
+    stop=index.get("stops",{}).get(stop_id)
+    if not stop:
+        return {"stop_id":stop_id,"source":"TTC GTFS-Realtime trips","status":"unavailable","reason":"Stop is not in the priority-route index.","arrivals":[]}
+    feed,meta=await fetch_feed(settings.trips_url,"trips")
+    updates=[u for u in parse_trip_updates(feed) if u["stop_id"]==stop_id]
+    by_trip={u["trip_id"]:u for u in updates if u.get("trip_id")}
+    rows=[]
+    for scheduled in stop.get("times",[]):
+        update=by_trip.get(scheduled["trip_id"])
+        if not update: continue
+        rows.append({"stop_id":stop_id,"route_id":scheduled["route_id"],"route_label":scheduled["route_id"],"direction_id":scheduled.get("direction_id"),"trip_id":scheduled["trip_id"],"scheduled_time":scheduled.get("arrival_time"),"predicted_time":update.get("predicted_time"),"status":"cancelled" if update.get("schedule_relationship")==3 else "predicted","stale":bool(meta.get("stale"))})
+    return {"stop_id":stop_id,"stop_name":stop.get("stop_name"),"source":"TTC GTFS-Realtime trips joined to Toronto static GTFS","feed_status":meta,"status":"live" if rows and not meta.get("stale") else ("stale" if rows else "unavailable"),"arrivals":rows[:20]}
