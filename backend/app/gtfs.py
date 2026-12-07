@@ -52,3 +52,25 @@ def parse_alerts(feed) -> list[dict]:
         p=periods[0] if periods else None
         out.append({"id":entity.id,"header":text(a.header_text.translation) or "TTC service alert","description":text(a.description_text.translation),"active_period_start":datetime.fromtimestamp(p.start,timezone.utc).isoformat() if p and p.start else None,"active_period_end":datetime.fromtimestamp(p.end,timezone.utc).isoformat() if p and p.end else None,"route_ids":[x.route_id for x in a.informed_entity if x.route_id]})
     return out
+
+def parse_trip_updates(feed) -> list[dict]:
+    """Return only actual TTC trip-stop predictions from a GTFS-RT feed."""
+    if not feed: return []
+    out=[]
+    for entity in feed.entity:
+        if not entity.HasField("trip_update"): continue
+        update=entity.trip_update
+        trip=update.trip
+        for stop in update.stop_time_update:
+            # TTC can publish an arrival or departure prediction. Prefer arrival.
+            event = stop.arrival if stop.HasField("arrival") else (stop.departure if stop.HasField("departure") else None)
+            if event is None or not event.time: continue
+            out.append({
+                "trip_id": trip.trip_id or None,
+                "route_id": trip.route_id or None,
+                "direction_id": str(trip.direction_id) if trip.HasField("direction_id") else None,
+                "stop_id": stop.stop_id or None,
+                "predicted_time": datetime.fromtimestamp(event.time, timezone.utc).isoformat(),
+                "schedule_relationship": stop.schedule_relationship,
+            })
+    return out
