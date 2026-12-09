@@ -29,7 +29,12 @@ const listeners = new Set<Listener>();
 function read(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...JSON.parse(raw) };
+    if (raw) {
+      const s = { ...DEFAULTS, ...JSON.parse(raw) } as Settings;
+      // move the old default (the bus stop) to the house itself
+      if (s.home.lat === 43.798171 && s.home.lon === -79.22806) s.home = DEFAULTS.home;
+      return s;
+    }
   } catch { /* ignore */ }
   return DEFAULTS;
 }

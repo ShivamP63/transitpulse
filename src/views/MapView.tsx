@@ -7,6 +7,10 @@ import { useSettings } from '../settings';
 import { FeedPill, Icon } from '../ui';
 
 const COLORS = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#14b8a6', '#eab308'];
+const STC: [number, number] = [43.77445, -79.2579];
+const NEAR_RADIUS = 600; // metres shown around you when the map opens
+
+type Me = { lat: number; lon: number; acc: number };
 
 export function MapView({ data, focus, openStop, active }: {
   data: Data; focus: { route?: string; stop?: string; n: number } | null; openStop: (id: string) => void; active: boolean;
@@ -14,57 +18,134 @@ export function MapView({ data, focus, openStop, active }: {
   const s = useSettings();
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
-  const layers = useRef<{ lines: L.LayerGroup; buses: L.LayerGroup; stops: L.LayerGroup; me: L.LayerGroup } | null>(null);
+  const layers = useRef<{ lines: L.LayerGroup; buses: L.LayerGroup; stops: L.LayerGroup; me: L.LayerGroup; places: L.LayerGroup } | null>(null);
   const [routes, setRoutes] = useState<string[]>(s.commuteRoutes);
-  const [all, setAll] = useState(false);
+  const [nearby, setNearby] = useState(true); // every bus in the current view
   const [status, setStatus] = useState<FeedStatus | null>(null);
   const [updated, setUpdated] = useState(0);
   const [count, setCount] = useState(0);
+  const [view, setView] = useState(0); // bumps when the map stops moving
+  const [locMsg, setLocMsg] = useState('');
+  const me = useRef<Me | null>(null);
+  const lastFocus = useRef(0);
   const colorOf = (r: string) => COLORS[Math.max(0, routes.indexOf(r)) % COLORS.length];
 
-  // init map once
+  // ---- init map once ----
   useEffect(() => {
     if (!el.current || map.current) return;
-    const m = L.map(el.current, { zoomControl: false, attributionControl: true }).setView([43.785, -79.24], 13);
+    const m = L.map(el.current, { zoomControl: false }).setView([43.786, -79.243], 14);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       className: 'dark-tiles',
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(m);
-    layers.current = { lines: L.layerGroup().addTo(m), stops: L.layerGroup().addTo(m), buses: L.layerGroup().addTo(m), me: L.layerGroup().addTo(m) };
+    layers.current = {
+      lines: L.layerGroup().addTo(m), stops: L.layerGroup().addTo(m), places: L.layerGroup().addTo(m),
+      buses: L.layerGroup().addTo(m), me: L.layerGroup().addTo(m),
+    };
     map.current = m;
-    m.on('moveend zoomend', () => drawStops());
+    let t: ReturnType<typeof setTimeout>;
+    m.on('moveend', () => { drawStops(); clearTimeout(t); t = setTimeout(() => setView((v) => v + 1), 350); });
   }, []);
 
-  useEffect(() => { if (active) setTimeout(() => map.current?.invalidateSize(), 50); }, [active]);
+  // ---- Home and STC landmarks ----
+  useEffect(() => {
+    const g = layers.current?.places;
+    if (!g) return;
+    g.clearLayers();
+    const place = (ll: [number, number], cls: string, emoji: string, label: string) =>
+      L.marker(ll, {
+        zIndexOffset: 2000, interactive: false,
+        icon: L.divIcon({ className: 'place-icon', html: `<div class="place ${cls}"><span class="place-label">${label}</span><span class="place-pin"><em>${emoji}</em></span></div>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
+      }).addTo(g);
+    L.circle([s.home.lat, s.home.lon], { radius: 120, color: '#60a5fa', weight: 2, fillColor: '#60a5fa', fillOpacity: 0.15, interactive: false }).addTo(g);
+    L.circle(STC, { radius: 160, color: '#f43f5e', weight: 2, fillColor: '#f43f5e', fillOpacity: 0.15, interactive: false }).addTo(g);
+    place([s.home.lat, s.home.lon], 'home', '🏠', 'Home');
+    place(STC, 'stc', '🚉', 'STC · Walmart');
+    if (Math.abs(s.work.lat - STC[0]) + Math.abs(s.work.lon - STC[1]) > 0.002) place([s.work.lat, s.work.lon], 'stc', '🛒', 'Walmart');
+  }, [s.home.lat, s.home.lon, s.work.lat, s.work.lon]);
 
-  // focus from other screens
+  // ---- you: blue dot with radiating rings and the area around you ----
+  function drawMe(p: Me) {
+    const g = layers.current?.me;
+    if (!g) return;
+    g.clearLayers();
+    const ll: [number, number] = [p.lat, p.lon];
+    L.circle(ll, { radius: NEAR_RADIUS, color: '#60a5fa', weight: 1.5, dashArray: '6 6', fillColor: '#60a5fa', fillOpacity: 0.06, interactive: false }).addTo(g);
+    if (p.acc > 25) L.circle(ll, { radius: p.acc, color: '#60a5fa', weight: 0, fillOpacity: 0.12, interactive: false }).addTo(g);
+    L.marker(ll, {
+      zIndexOffset: 3000, interactive: false,
+      icon: L.divIcon({ className: 'me-icon', html: '<div class="me"><i></i><i></i><i></i><b></b></div>', iconSize: [0, 0], iconAnchor: [0, 0] }),
+    }).addTo(g);
+  }
+
+  // ---- centre on you, showing about 600 m around ----
+  function locate() {
+    if (!navigator.geolocation) { setLocMsg('This browser can’t share your location'); return; }
+    setLocMsg('Finding you…');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const p = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy };
+        me.current = p;
+        setLocMsg('');
+        drawMe(p);
+        const m = map.current;
+        if (!m) return;
+        m.invalidateSize();
+        if (!m.getSize().x) return; // map not visible
+        m.flyToBounds(L.latLng(p.lat, p.lon).toBounds(NEAR_RADIUS * 2), { duration: 0.8 });
+      },
+      (err) => {
+        setLocMsg(err.code === 1 ? 'Location is off for this site · showing Home & STC' : 'Couldn’t find you · showing Home & STC');
+        map.current?.invalidateSize();
+        if (map.current?.getSize().x) map.current.fitBounds(L.latLngBounds([[s.home.lat, s.home.lon], STC]), { padding: [60, 60] });
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 },
+    );
+  }
+
+  // Each time the Map tab opens, jump to where you are (unless another screen asked to show something).
+  useEffect(() => {
+    if (!active) return;
+    map.current?.invalidateSize();
+    if (Date.now() - lastFocus.current > 2000) locate();
+    if (!navigator.geolocation) return;
+    // keep the blue dot following you while the map is open
+    const id = navigator.geolocation.watchPosition(
+      (pos) => { me.current = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy }; drawMe(me.current); },
+      () => {}, { enableHighAccuracy: true, maximumAge: 10000 },
+    );
+    return () => navigator.geolocation.clearWatch(id);
+  }, [active]);
+
+  // focus requests from other screens
   useEffect(() => {
     if (!focus || !map.current) return;
-    if (focus.route) { setAll(false); setRoutes((r) => (r.includes(focus.route!) ? r : [...r, focus.route!])); }
+    lastFocus.current = Date.now();
+    if (focus.route) { setRoutes((r) => (r.includes(focus.route!) ? r : [...r, focus.route!])); setNearby(false); }
     if (focus.stop) {
       const st = data.stopById.get(focus.stop);
-      if (st) map.current.setView([st.lat, st.lon], 17);
+      if (st) { map.current.setView([st.lat, st.lon], 17); setNearby(true); }
     } else if (focus.route) {
       const pts = (data.patternsByRoute.get(focus.route) || []).flatMap((p) => p.s.map((id) => data.stopById.get(id)).filter(Boolean).map((x) => [x!.lat, x!.lon] as [number, number]));
       if (pts.length) map.current.fitBounds(L.latLngBounds(pts), { padding: [30, 30] });
     }
   }, [focus?.n]);
 
-  // route lines
+  // ---- route lines for selected routes ----
   useEffect(() => {
     const g = layers.current?.lines;
     if (!g) return;
     g.clearLayers();
     for (const r of routes) {
-      const pats = (data.patternsByRoute.get(r) || []).sort((a, b) => b.n - a.n);
+      const pats = (data.patternsByRoute.get(r) || []).slice().sort((a, b) => b.n - a.n);
       const shown = new Set<string>();
       for (const p of pats) {
         const key = `${p.b}|${p.d}`;
         if (shown.has(key)) continue;
         shown.add(key);
         const pts = data.shapes[p.i]?.length ? data.shapes[p.i] : p.s.map((id) => data.stopById.get(id)).filter(Boolean).map((x) => [x!.lat, x!.lon] as [number, number]);
-        L.polyline(pts, { color: colorOf(r), weight: 4, opacity: 0.55 }).addTo(g);
+        L.polyline(pts, { color: colorOf(r), weight: 4, opacity: 0.5, interactive: false }).addTo(g);
       }
     }
   }, [routes.join()]);
@@ -90,14 +171,19 @@ export function MapView({ data, focus, openStop, active }: {
     }
   }
 
-  // vehicles, refreshed every 15 s while the map is visible
+  // ---- live buses: every bus in view ("All buses here") or the selected routes city-wide; every 15 s ----
   useEffect(() => {
-    let stop = false;
+    let cancelled = false;
     async function load() {
-      if (!active || document.visibilityState !== 'visible') return;
+      const m = map.current;
+      if (!active || !m || document.visibilityState !== 'visible') return;
       try {
-        const r = await fetchVehicles(all ? undefined : routes);
-        if (stop) return;
+        let r;
+        if (nearby) {
+          const b = m.getBounds().pad(0.15);
+          r = await fetchVehicles(undefined, [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()]);
+        } else r = await fetchVehicles(routes);
+        if (cancelled) return;
         setStatus(r.status); setUpdated(Date.now()); setCount(r.vehicles.length);
         draw(r.vehicles);
       } catch (e: any) {
@@ -108,55 +194,54 @@ export function MapView({ data, focus, openStop, active }: {
       const g = layers.current?.buses;
       if (!g) return;
       g.clearLayers();
-      for (const v of vs) {
+      for (const v of vs.slice(0, 700)) {
         const label = data.routeById.get(v.route)?.short || v.route || '?';
-        const color = routes.includes(v.route) ? colorOf(v.route) : '#64748b';
-        const rot = v.bearing ?? null;
+        const mine = routes.includes(v.route);
+        const color = mine ? colorOf(v.route) : '#64748b';
         const icon = L.divIcon({
           className: 'bus-icon',
-          html: `<div class="bus" style="--c:${color}">${rot !== null ? `<i style="transform:rotate(${rot}deg)"></i>` : ''}<span>${label}</span></div>`,
+          html: `<div class="bus ${mine ? '' : 'other'}" style="--c:${color}">${v.bearing != null ? `<i style="transform:rotate(${v.bearing}deg)"></i>` : ''}<span>${label}</span></div>`,
           iconSize: [34, 34], iconAnchor: [17, 17],
         });
         const age = v.time ? Math.round(Date.now() / 1000 - v.time) : null;
-        L.marker([v.lat, v.lon], { icon, zIndexOffset: routes.includes(v.route) ? 1000 : 0 })
-          .bindPopup(`<div class="popup"><strong>Route ${label}</strong><small>Bus ${v.label || v.id}${age !== null ? ` · seen ${age < 60 ? `${age}s` : `${Math.round(age / 60)} min`} ago` : ''}</small></div>`)
+        const dist = me.current ? Math.round(L.latLng(me.current.lat, me.current.lon).distanceTo([v.lat, v.lon])) : null;
+        L.marker([v.lat, v.lon], { icon, zIndexOffset: mine ? 1000 : 0 })
+          .bindPopup(`<div class="popup"><strong>Route ${label} · ${data.routeById.get(v.route)?.long || ''}</strong><small>Bus ${v.label || v.id}${age !== null ? ` · seen ${age < 60 ? `${age}s` : `${Math.round(age / 60)} min`} ago` : ''}${dist !== null ? ` · ${dist < 1000 ? `${dist} m` : `${(dist / 1000).toFixed(1)} km`} from you` : ''}</small></div>`)
           .addTo(g);
       }
     }
     load();
     const id = setInterval(load, 15000);
-    return () => { stop = true; clearInterval(id); };
-  }, [routes.join(), all, active]);
-
-  const locate = () => {
-    navigator.geolocation?.getCurrentPosition((pos) => {
-      const ll: [number, number] = [pos.coords.latitude, pos.coords.longitude];
-      const g = layers.current!.me;
-      g.clearLayers();
-      L.circle(ll, { radius: pos.coords.accuracy, color: '#60a5fa', weight: 1, fillOpacity: 0.12 }).addTo(g);
-      L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2, fillColor: '#3b82f6', fillOpacity: 1 }).addTo(g);
-      map.current?.setView(ll, 16);
-    }, () => alert('Location is off. Allow location for this site in Chrome settings.'), { enableHighAccuracy: true, timeout: 10000 });
-  };
+    return () => { cancelled = true; clearInterval(id); };
+  }, [routes.join(), nearby, active, nearby ? view : 0]);
 
   const toggle = (r: string) => setRoutes((rs) => (rs.includes(r) ? rs.filter((x) => x !== r) : [...rs, r]));
   const chipRoutes = [...new Set([...s.commuteRoutes, ...routes])];
+  const goPlace = (ll: [number, number]) => map.current?.flyTo(ll, 16, { duration: 0.8 });
 
   return (
     <div className="map-wrap">
       <div ref={el} className="map" />
       <div className="map-top">
         <div className="map-chips">
-          <button className={`mchip ${all ? 'on' : ''}`} onClick={() => setAll(!all)}>All buses</button>
+          <button className={`mchip ${nearby ? 'on' : ''}`} onClick={() => setNearby(!nearby)}>All buses here</button>
           {chipRoutes.map((r) => (
             <button key={r} className={`mchip ${routes.includes(r) ? 'on' : ''}`} style={{ ['--c' as any]: colorOf(r) }} onClick={() => toggle(r)}>
               {data.routeById.get(r)?.short || r}
             </button>
           ))}
         </div>
-        <div className="map-status"><FeedPill status={status} updated={updated} /><span className="pill muted">{count} buses</span></div>
+        <div className="map-status">
+          <FeedPill status={status} updated={updated} />
+          <span className="pill muted">{count} bus{count === 1 ? '' : 'es'}{nearby ? ' in view' : ''}</span>
+          {locMsg && <span className="pill warn">{locMsg}</span>}
+        </div>
       </div>
-      <button className="fab" onClick={locate} aria-label="My location"><Icon name="locate" /></button>
+      <div className="map-fabs">
+        <button className="fab small" onClick={() => goPlace([s.home.lat, s.home.lon])} aria-label="Show home">🏠</button>
+        <button className="fab small" onClick={() => goPlace(STC)} aria-label="Show Scarborough Centre">🚉</button>
+        <button className="fab" onClick={locate} aria-label="Centre on me"><Icon name="locate" /></button>
+      </div>
     </div>
   );
 }

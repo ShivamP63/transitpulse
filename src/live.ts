@@ -35,8 +35,11 @@ export async function fetchArrivals(stopIds: string[], maxAgeMs = 15000): Promis
   };
 }
 
-export async function fetchVehicles(routes?: string[]): Promise<{ status: FeedStatus; vehicles: Vehicle[] }> {
-  const q = routes?.length ? `?routes=${encodeURIComponent(routes.join(','))}` : '';
+export async function fetchVehicles(routes?: string[], bbox?: [number, number, number, number]): Promise<{ status: FeedStatus; vehicles: Vehicle[] }> {
+  const params = new URLSearchParams();
+  if (routes?.length) params.set('routes', routes.join(','));
+  if (bbox) params.set('bbox', bbox.map((x) => x.toFixed(4)).join(','));
+  const q = params.toString() ? `?${params}` : '';
   const res = await fetch(`/api/vehicles${q}`);
   if (!res.ok) throw new Error(`Vehicle request failed (${res.status})`);
   return res.json();
