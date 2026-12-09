@@ -1,38 +1,33 @@
 # TransitPulse
 
-Android-first TTC commute assistant using official TTC GTFS-Realtime feeds. The MVP deliberately labels live, stale, scheduled-only, and unavailable data separately.
+A TTC commute app for Scarborough that works as a website and installs on Android from Chrome.
+
+- **Commute**: one tap for home → Walmart (Scarborough Centre) and back, using routes 134/134D, 130, 131, 132, 85 and 985, direct or with one transfer, timed with live TTC predictions.
+- **Live map**: buses moving on a map, with route lines for your commute routes, or every TTC bus.
+- **Search**: any TTC stop (by name or stop number) or route, with live next arrivals and favourites.
+- **Plan**: A → B anywhere on the TTC with direct and one-transfer options.
+
+## How it works
+
+| Part | What it does |
+| --- | --- |
+| `scripts/build-gtfs.mjs` | At build time, downloads the TTC's static GTFS from Toronto Open Data and writes compact JSON to `public/data/` (stops, routes, stop patterns, timetables for the commute routes, route shapes). |
+| `api/*.ts` | Vercel functions that read the TTC's official GTFS-Realtime feeds at `gtfsrt.ttc.ca` (trip updates, vehicle positions, alerts) and return small JSON responses, cached for 15 s. |
+| `src/` | React + Vite app. The planner runs in the browser using the static data plus live predictions; it falls back to the timetable (clearly labelled) when no live prediction exists. |
+| `public/sw.js`, `manifest.webmanifest` | Make it an installable app (Chrome → ⋮ → Add to Home screen → Install). |
+
+The TTC moved its real-time feeds from `bustime.ttc.ca` to `gtfsrt.ttc.ca` in late 2026. The old host used stop and trip IDs that did not match the published timetable, which is why the earlier version showed no arrivals. The new feed's stop IDs match the timetable; trip IDs still don't, so the app matches live trips to route branches by the stops they serve.
 
 ## Local development
 
 ```bash
-cd backend
-python -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
-```
-
-In a second shell:
-
-```bash
-cd frontend
 npm install
-npm run dev
+npm run data      # download TTC GTFS and build public/data (needs internet)
+npm run dev       # app on http://localhost:5173 (API functions need `vercel dev`)
 ```
 
-The backend reads only the official BusTime feeds configured in `TTC_*_URL` environment variables. No sample vehicles are generated.
+Use `GTFS_ZIP=/path/to/opendata_ttc_schedules.zip npm run data` to build from a local copy.
 
-TransitPulse is an independent personal project, not an official TTC platform. It contains information licensed under the Open Government Licence – Toronto. It does not imply City of Toronto or TTC endorsement.
+## Data and licence
 
-## Data and cost notes
-
-Toronto Open Data and TTC feeds are used under the Open Government Licence – Toronto. The data itself is free to use, but hosting, map tiles, and push delivery must each be verified before claiming zero ongoing cost. The backend keeps source and freshness metadata so a future static-GTFS/arrival adapter can be added without presenting estimates as live predictions.
-
-## Arrival index
-
-The repository does not commit the 28 MB TTC schedule archive. Before running the API in a deployment, build the compact priority-route index from the official Toronto Open Data feed:
-
-```bash
-python scripts/build_priority_index.py
-```
-
-This creates `backend/data/priority.json` for routes 134, 134D, 131, 85, and 985. If the index is absent, `/arrivals` reports `unavailable` rather than inventing values.
+Contains information licensed under the Open Government Licence – Toronto. TransitPulse is an independent personal project, not an official TTC or City of Toronto app. Map tiles © OpenStreetMap contributors © CARTO.

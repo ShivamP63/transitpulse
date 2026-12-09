@@ -1,3 +1,0 @@
-fastapi
-httpx
-gtfs-realtime-bindings
