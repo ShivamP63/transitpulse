@@ -3,11 +3,12 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Data } from '../data';
 import { fetchVehicles, FeedStatus, Vehicle } from '../live';
-import { useSettings } from '../settings';
+import { getSettings, useSettings } from '../settings';
 import { FeedPill, Icon } from '../ui';
 
 const COLORS = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#14b8a6', '#eab308'];
 const STC: [number, number] = [43.77445, -79.2579];
+const DOWNTOWN: [number, number] = [43.6532, -79.3832]; // neutral starting view before we know where you are
 const NEAR_RADIUS = 600; // metres shown around you when the map opens
 const GLIDE_MS = 4000; // how long a bus takes to slide to its new position
 
@@ -36,7 +37,7 @@ export function MapView({ data, focus, openStop, active }: {
   // ---- init map once ----
   useEffect(() => {
     if (!el.current || map.current) return;
-    const m = L.map(el.current, { zoomControl: false }).setView([43.786, -79.243], 14);
+    const m = L.map(el.current, { zoomControl: false }).setView(DOWNTOWN, 14);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       className: 'dark-tiles',
@@ -51,7 +52,7 @@ export function MapView({ data, focus, openStop, active }: {
     m.on('moveend', () => { drawStops(); clearTimeout(t); t = setTimeout(() => setView((v) => v + 1), 350); });
   }, []);
 
-  // ---- Home and STC landmarks ----
+  // ---- Home (only once you've set it) and Scarborough Centre landmarks ----
   useEffect(() => {
     const g = layers.current?.places;
     if (!g) return;
@@ -61,12 +62,12 @@ export function MapView({ data, focus, openStop, active }: {
         zIndexOffset: 2000, interactive: false,
         icon: L.divIcon({ className: 'place-icon', html: `<div class="place ${cls}"><span class="place-label">${label}</span><span class="place-pin"><em>${emoji}</em></span></div>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
       }).addTo(g);
-    L.circle([s.home.lat, s.home.lon], { radius: 120, color: '#60a5fa', weight: 2, fillColor: '#60a5fa', fillOpacity: 0.15, interactive: false }).addTo(g);
+    if (s.home) L.circle([s.home.lat, s.home.lon], { radius: 120, color: '#60a5fa', weight: 2, fillColor: '#60a5fa', fillOpacity: 0.15, interactive: false }).addTo(g);
     L.circle(STC, { radius: 160, color: '#f43f5e', weight: 2, fillColor: '#f43f5e', fillOpacity: 0.15, interactive: false }).addTo(g);
-    place([s.home.lat, s.home.lon], 'home', '🏠', s.home.label || 'Home');
-    place(STC, 'stc', '🚉', 'STC · Walmart');
-    if (Math.abs(s.work.lat - STC[0]) + Math.abs(s.work.lon - STC[1]) > 0.002) place([s.work.lat, s.work.lon], 'stc', '🛒', 'Walmart');
-  }, [s.home.lat, s.home.lon, s.home.label, s.work.lat, s.work.lon]);
+    if (s.home) place([s.home.lat, s.home.lon], 'home', '🏠', 'Home');
+    place(STC, 'stc', '🚉', 'Scarborough Centre');
+    if (Math.abs(s.work.lat - STC[0]) + Math.abs(s.work.lon - STC[1]) > 0.002) place([s.work.lat, s.work.lon], 'stc', '🏢', 'Work');
+  }, [s.home?.lat, s.home?.lon, s.work.lat, s.work.lon]);
 
   // ---- you: blue dot with radiating rings and the area around you ----
   function drawMe(p: Me) {
@@ -99,9 +100,13 @@ export function MapView({ data, focus, openStop, active }: {
         m.flyToBounds(L.latLng(p.lat, p.lon).toBounds(NEAR_RADIUS * 2), { duration: 0.8 });
       },
       (err) => {
-        setLocMsg(err.code === 1 ? 'Location is off for this site · showing Home & STC' : 'Couldn’t find you · showing Home & STC');
+        const home = getSettings().home;
+        const where = home ? 'Home & Scarborough Centre' : 'downtown Toronto';
+        setLocMsg(err.code === 1 ? `Location is off for this site · showing ${where}` : `Couldn’t find you · showing ${where}`);
         map.current?.invalidateSize();
-        if (map.current?.getSize().x) map.current.fitBounds(L.latLngBounds([[s.home.lat, s.home.lon], STC]), { padding: [60, 60] });
+        if (!map.current?.getSize().x) return;
+        if (home) map.current.fitBounds(L.latLngBounds([[home.lat, home.lon], STC]), { padding: [60, 60] });
+        else map.current.setView(DOWNTOWN, 14);
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 },
     );
@@ -272,7 +277,7 @@ export function MapView({ data, focus, openStop, active }: {
         </div>
       </div>
       <div className="map-fabs">
-        <button className="fab small" onClick={() => goPlace([s.home.lat, s.home.lon])} aria-label="Show home">🏠</button>
+        {s.home && <button className="fab small" onClick={() => goPlace([s.home!.lat, s.home!.lon])} aria-label="Show home">🏠</button>}
         <button className="fab small" onClick={() => goPlace(STC)} aria-label="Show Scarborough Centre">🚉</button>
         <button className="fab" onClick={locate} aria-label="Centre on me"><Icon name="locate" /></button>
       </div>

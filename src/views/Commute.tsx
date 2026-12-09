@@ -3,7 +3,7 @@ import { Data, Departure, nearbyStops } from '../data';
 import { JourneyCard } from '../Journey';
 import { Alert, ArrivalsResponse, departuresAt, fetchAlerts, fetchArrivals } from '../live';
 import { Journey, plan } from '../planner';
-import { getSettings, isDefaultHome, updateSettings, useSettings } from '../settings';
+import { getSettings, updateSettings, useSettings } from '../settings';
 import { Empty, FeedPill, Icon, Mins, RouteBadge, Spinner, useNow } from '../ui';
 
 export function Commute({ data, openStop, openSettings }: { data: Data; openStop: (id: string) => void; openSettings: () => void }) {
@@ -21,6 +21,7 @@ export function Commute({ data, openStop, openSettings }: { data: Data; openStop
   const to = dir === 'toWork' ? s.work : s.home;
 
   const refresh = useCallback(async () => {
+    if (!from || !to) return; // no home set yet: nothing to plan
     setBusy(true);
     try {
       const routes = anyRoute ? null : getSettings().commuteRoutes;
@@ -47,7 +48,7 @@ export function Commute({ data, openStop, openSettings }: { data: Data; openStop
     } finally {
       setBusy(false);
     }
-  }, [data, from.lat, from.lon, to.lat, to.lon, s.maxWalk, anyRoute, s.commuteRoutes.join()]);
+  }, [data, from?.lat, from?.lon, to?.lat, to?.lon, s.maxWalk, anyRoute, s.commuteRoutes.join()]);
 
   useEffect(() => {
     refresh();
@@ -67,7 +68,7 @@ export function Commute({ data, openStop, openSettings }: { data: Data; openStop
       <header className="top">
         <div>
           <div className="eyebrow">{greeting}</div>
-          <h1>{dir === 'toWork' ? 'To Walmart' : 'Home'}</h1>
+          <h1>{dir === 'toWork' ? 'To work' : 'Home'}</h1>
         </div>
         <div className="top-actions">
           <button className="icon-btn" onClick={refresh} aria-label="Refresh"><span className={busy ? 'spin' : ''}><Icon name="refresh" /></span></button>
@@ -76,8 +77,8 @@ export function Commute({ data, openStop, openSettings }: { data: Data; openStop
       </header>
 
       <div className="segmented" role="tablist">
-        <button className={dir === 'toWork' ? 'on' : ''} onClick={() => updateSettings({ direction: 'toWork' })}>🏠 → Walmart</button>
-        <button className={dir === 'toHome' ? 'on' : ''} onClick={() => updateSettings({ direction: 'toHome' })}>Walmart → 🏠</button>
+        <button className={dir === 'toWork' ? 'on' : ''} onClick={() => updateSettings({ direction: 'toWork' })}>🏠 → Work</button>
+        <button className={dir === 'toHome' ? 'on' : ''} onClick={() => updateSettings({ direction: 'toHome' })}>Work → 🏠</button>
       </div>
 
       <div className="status-row">
@@ -85,10 +86,10 @@ export function Commute({ data, openStop, openSettings }: { data: Data; openStop
         <label className="toggle"><input type="checkbox" checked={anyRoute} onChange={(e) => setAnyRoute(e.target.checked)} /> Any TTC route</label>
       </div>
 
-      {isDefaultHome(s) && (
+      {!s.home && (
         <button className="hint" onClick={openSettings}>
           <span style={{ fontSize: 22 }}>🏠</span>
-          <div><b>Set your exact home</b><span>Tap to add your address. It's saved on this phone only.</span></div>
+          <div><b>Set your home</b><span>Tap to add your address and see your commute. It's saved on this phone only.</span></div>
         </button>
       )}
 
@@ -103,7 +104,11 @@ export function Commute({ data, openStop, openSettings }: { data: Data; openStop
         </div>
       )}
 
-      {!state ? <Spinner label="Finding your next bus…" /> : upcoming.length ? (
+      {!s.home ? (
+        <Empty title="Add your home to plan your commute" icon="🏠">
+          Set your home (and work, if it isn't Scarborough Centre) in Settings. Meanwhile, the Map, Search and Plan tabs work anywhere on the TTC.
+        </Empty>
+      ) : !state ? <Spinner label="Finding your next bus…" /> : upcoming.length ? (
         <>
           <JourneyCard data={data} j={upcoming[0]} now={now} featured onStop={openStop} />
           {upcoming.length > 1 && <h2 className="section">Later options</h2>}
@@ -118,9 +123,9 @@ export function Commute({ data, openStop, openSettings }: { data: Data; openStop
         </Empty>
       )}
 
-      {board.length > 0 && (
+      {s.home && board.length > 0 && (
         <>
-          <h2 className="section">Next buses near {dir === 'toWork' ? 'home' : 'Walmart'}</h2>
+          <h2 className="section">Next buses near {dir === 'toWork' ? 'home' : 'work'}</h2>
           <div className="board">
             {board.map((b) => <StopBoard key={b.stopId} data={data} stopId={b.stopId} deps={b.deps} now={now} onOpen={openStop} />)}
           </div>

@@ -19,14 +19,14 @@ export function SettingsSheet({ data, onClose }: { data: Data; onClose: () => vo
   };
   const choose = (r: GeoResult) => {
     const which = editing!;
-    updateSettings({ [which]: { lat: r.lat, lon: r.lon, label: `${which === 'home' ? 'Home' : 'Walmart'} · ${r.label}` } });
-    setMsg(`${which === 'home' ? 'Home' : 'Walmart'} set to ${r.label}. Saved on this device only.`);
+    updateSettings({ [which]: { lat: r.lat, lon: r.lon, label: `${which === 'home' ? 'Home' : 'Work'} · ${r.label}` } });
+    setMsg(`${which === 'home' ? 'Home' : 'Work'} set to ${r.label}. Saved on this device only.`);
     setEditing(null); setAddr(''); setFound(null);
   };
 
   const setPlace = (which: 'home' | 'work') => {
     navigator.geolocation?.getCurrentPosition(
-      (pos) => { updateSettings({ [which]: { lat: pos.coords.latitude, lon: pos.coords.longitude, label: which === 'home' ? 'Home' : 'Walmart' } }); setMsg(`${which === 'home' ? 'Home' : 'Walmart'} set to your current location.`); },
+      (pos) => { updateSettings({ [which]: { lat: pos.coords.latitude, lon: pos.coords.longitude, label: which === 'home' ? 'Home' : 'Work' } }); setMsg(`${which === 'home' ? 'Home' : 'Work'} set to your current location.`); },
       () => setMsg('Location is off. Allow location for this site in Chrome settings.'),
       { enableHighAccuracy: true, timeout: 10000 },
     );
@@ -68,7 +68,7 @@ export function SettingsSheet({ data, onClose }: { data: Data; onClose: () => vo
         {(['home', 'work'] as const).map((w) => (
           <div key={w}>
             <div className="place-row">
-              <span>{w === 'home' ? '🏠' : '🛒'} {s[w].label}</span>
+              <span>{w === 'home' ? '🏠' : '🏢'} {s[w]?.label ?? 'Home · not set'}</span>
               <span className="place-actions">
                 <button className="btn small" onClick={() => { setEditing(editing === w ? null : w); setFound(null); setAddr(''); }}>Address</button>
                 <button className="btn small" onClick={() => setPlace(w)}>Here</button>
@@ -77,7 +77,7 @@ export function SettingsSheet({ data, onClose }: { data: Data; onClose: () => vo
             {editing === w && (
               <div className="addr">
                 <div className="inline-form">
-                  <input autoFocus value={addr} onChange={(e) => setAddr(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && find()} placeholder={w === 'home' ? 'e.g. 123 Main St' : 'e.g. 300 Borough Dr'} />
+                  <input autoFocus value={addr} onChange={(e) => setAddr(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && find()} placeholder={w === 'home' ? 'e.g. 123 Main St' : 'e.g. 100 Queen St W'} />
                   <button className="btn" onClick={find}>{searching ? '…' : 'Find'}</button>
                 </div>
                 {found && (found.length ? (

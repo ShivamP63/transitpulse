@@ -3,7 +3,7 @@ import { PRIORITY, Point } from './data';
 
 export type Place = Point & { label: string };
 export type Settings = {
-  home: Place;
+  home: Place | null; // null until the user sets it on their own device
   work: Place;
   maxWalk: number;
   commuteRoutes: string[];
@@ -13,9 +13,10 @@ export type Settings = {
 };
 
 export const DEFAULTS: Settings = {
-  // Approximate area only; your exact home is set on your device (Settings) and never leaves it.
-  home: { lat: 43.797, lon: -79.227, label: 'Home' },
-  work: { lat: 43.7745, lon: -79.258, label: 'Walmart · Scarborough Centre' },
+  // No home by default: each person sets their own in Settings, saved only on their device.
+  home: null,
+  // A neutral default destination (a major TTC hub) until the user sets their own work place.
+  work: { lat: 43.7745, lon: -79.258, label: 'Work · Scarborough Centre' },
   maxWalk: 600,
   commuteRoutes: [...PRIORITY],
   favourites: ['14766'],
@@ -30,11 +31,17 @@ const listeners = new Set<Listener>();
 function read(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) {
-      return { ...DEFAULTS, ...JSON.parse(raw) } as Settings;
-    }
+    if (raw) return migrate({ ...DEFAULTS, ...JSON.parse(raw) } as Settings);
   } catch { /* ignore */ }
   return DEFAULTS;
+}
+// Older versions shipped a built-in home area and a named workplace; drop those defaults.
+const OLD_DEFAULT_HOME = { lat: 43.797, lon: -79.227 };
+function migrate(s: Settings): Settings {
+  const out = { ...s };
+  if (out.home && out.home.lat === OLD_DEFAULT_HOME.lat && out.home.lon === OLD_DEFAULT_HOME.lon) out.home = null;
+  if (out.work?.label?.startsWith('Walmart')) out.work = { ...out.work, label: out.work.label.replace(/^Walmart/, 'Work') };
+  return out;
 }
 let current = read();
 
@@ -57,7 +64,7 @@ export function addRecent(stopId: string) {
   updateSettings((s) => ({ recents: [stopId, ...s.recents.filter((x) => x !== stopId)].slice(0, 8) }));
 }
 
-export const isDefaultHome = (s: Settings) => s.home.lat === DEFAULTS.home.lat && s.home.lon === DEFAULTS.home.lon;
+export const hasHome = (s: Settings): s is Settings & { home: Place } => s.home !== null;
 
 export type GeoResult = { lat: number; lon: number; label: string; detail: string };
 // Address search (OpenStreetMap Nominatim), limited to the Toronto area.

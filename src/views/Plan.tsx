@@ -33,8 +33,8 @@ function Picker({ data, title, onPick, onClose }: { data: Data; title: string; o
         {!q && (
           <div className="list">
             <button className="row" onClick={here}><span className="row-icon"><Icon name="locate" /></span><span className="row-main"><span className="row-title">{locating ? 'Finding you…' : 'My location'}</span></span></button>
-            <button className="row" onClick={() => onPick({ ...s.home, kind: 'home' })}><span className="row-icon">🏠</span><span className="row-main"><span className="row-title">{s.home.label}</span></span></button>
-            <button className="row" onClick={() => onPick({ ...s.work, kind: 'work' })}><span className="row-icon">🛒</span><span className="row-main"><span className="row-title">{s.work.label}</span></span></button>
+            {s.home && <button className="row" onClick={() => onPick({ ...s.home!, kind: 'home' })}><span className="row-icon">🏠</span><span className="row-main"><span className="row-title">{s.home.label}</span></span></button>}
+            <button className="row" onClick={() => onPick({ ...s.work, kind: 'work' })}><span className="row-icon">🏢</span><span className="row-main"><span className="row-title">{s.work.label}</span></span></button>
             {s.favourites.map((id) => stopPlace(data, id)).filter(Boolean).map((p) => (
               <button key={p!.stopId} className="row" onClick={() => onPick(p!)}><span className="row-icon"><Icon name="star" /></span><span className="row-main"><span className="row-title">{p!.label}</span><span className="row-sub">#{p!.stopId}</span></span></button>
             ))}

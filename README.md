@@ -28,8 +28,8 @@
 
 | | |
 |---|---|
-| **Commute** | One tap for *Home → Walmart (Scarborough Centre)* or back. Plans on routes 134/134D, 130, 131, 132, 85 and 985, either direct or with one transfer, and tells you when to leave, which stop to board at and when you'll arrive. |
-| **Live map** | Opens centred on you, with a pulsing location dot and every in-service bus around you. Buses glide along the road as new positions arrive. Home and Scarborough Centre are pinned, and your commute routes are drawn as coloured lines. |
+| **Commute** | One tap for *Home → Work* or back (set both in Settings; they're saved only on your device). Plans on routes 134/134D, 130, 131, 132, 85 and 985, either direct or with one transfer, and tells you when to leave, which stop to board at and when you'll arrive. |
+| **Live map** | Opens centred on you, with a pulsing location dot and every in-service bus around you. Buses glide along the road as new positions arrive. Scarborough Centre (and your home, once you set it) are pinned, and your commute routes are drawn as coloured lines. |
 | **Search** | Any of the TTC's ~9,000 stops by name or stop number, or any route. You get live next arrivals grouped by branch and direction, plus favourites. |
 | **Plan** | A → B anywhere on the TTC, from your location, a saved place or any stop, with direct and one-transfer options. |
 | **Honest data** | Every time is labelled **Live** (a real-time TTC prediction) or **Timetable** (scheduled, no bus tracked yet). Nothing is made up. When the feed is down or delayed, the app says so. |
