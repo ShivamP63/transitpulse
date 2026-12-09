@@ -63,10 +63,10 @@ export function MapView({ data, focus, openStop, active }: {
       }).addTo(g);
     L.circle([s.home.lat, s.home.lon], { radius: 120, color: '#60a5fa', weight: 2, fillColor: '#60a5fa', fillOpacity: 0.15, interactive: false }).addTo(g);
     L.circle(STC, { radius: 160, color: '#f43f5e', weight: 2, fillColor: '#f43f5e', fillOpacity: 0.15, interactive: false }).addTo(g);
-    place([s.home.lat, s.home.lon], 'home', '🏠', 'Home');
+    place([s.home.lat, s.home.lon], 'home', '🏠', s.home.label || 'Home');
     place(STC, 'stc', '🚉', 'STC · Walmart');
     if (Math.abs(s.work.lat - STC[0]) + Math.abs(s.work.lon - STC[1]) > 0.002) place([s.work.lat, s.work.lon], 'stc', '🛒', 'Walmart');
-  }, [s.home.lat, s.home.lon, s.work.lat, s.work.lon]);
+  }, [s.home.lat, s.home.lon, s.home.label, s.work.lat, s.work.lon]);
 
   // ---- you: blue dot with radiating rings and the area around you ----
   function drawMe(p: Me) {

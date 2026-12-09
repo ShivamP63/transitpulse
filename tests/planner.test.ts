@@ -42,7 +42,7 @@ describe('matching live trips to branches', () => {
     const l = live([['L1', '134', '4701', NOW + 360], ['L1', '134', 'C1', NOW + 720]]);
     const deps = departuresAt(data, l, '4701', NOW, NOW + 3600);
     expect(deps[0]).toMatchObject({ source: 'live', time: NOW + 360 });
-    expect(deps.slice(1).every((d) => d.source === 'scheduled' && d.time > NOW + 360 + 120)).toBe(true);
+    expect(deps.slice(1).every((d) => d.source === 'scheduled' && d.time > NOW + 360 + 300)).toBe(true);
   });
 });
 

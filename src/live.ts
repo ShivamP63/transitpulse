@@ -90,7 +90,7 @@ export function departuresAt(data: Data, live: ArrivalsResponse | null, stopId: 
     // When live data is working, the live list already covers the next trips; only add timetable
     // trips after the last live one for that branch (or for routes with no live trips at all).
     const last = lastLive.get(d.pattern.i);
-    if (liveOk && last !== undefined && d.time <= last + 120) continue;
+    if (liveOk && last !== undefined && d.time <= last + 300) continue;
     if (liveOk && last === undefined && liveRoutes.has(d.pattern.r) && d.time < from + 1800) continue;
     out.push(d);
   }

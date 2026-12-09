@@ -13,11 +13,12 @@ export type Settings = {
 };
 
 export const DEFAULTS: Settings = {
+  // Approximate area only; your exact home is set on your device (Settings) and never leaves it.
   home: { lat: 43.797, lon: -79.227, label: 'Home' },
   work: { lat: 43.7745, lon: -79.258, label: 'Walmart · Scarborough Centre' },
   maxWalk: 600,
   commuteRoutes: [...PRIORITY],
-  favourites: ['4701', '4706', '14766'],
+  favourites: ['14766'],
   recents: [],
   direction: 'auto',
 };
@@ -30,10 +31,7 @@ function read(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
-      const s = { ...DEFAULTS, ...JSON.parse(raw) } as Settings;
-      // move the old default (the bus stop) to the house itself
-      if (s.home.lat === 43.798171 && s.home.lon === -79.22806) s.home = DEFAULTS.home;
-      return s;
+      return { ...DEFAULTS, ...JSON.parse(raw) } as Settings;
     }
   } catch { /* ignore */ }
   return DEFAULTS;
@@ -57,4 +55,20 @@ export function toggleFavourite(stopId: string) {
 }
 export function addRecent(stopId: string) {
   updateSettings((s) => ({ recents: [stopId, ...s.recents.filter((x) => x !== stopId)].slice(0, 8) }));
+}
+
+export const isDefaultHome = (s: Settings) => s.home.lat === DEFAULTS.home.lat && s.home.lon === DEFAULTS.home.lon;
+
+export type GeoResult = { lat: number; lon: number; label: string; detail: string };
+// Address search (OpenStreetMap Nominatim), limited to the Toronto area.
+export async function searchAddress(q: string): Promise<GeoResult[]> {
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=ca&viewbox=-79.64,43.86,-79.11,43.58&bounded=1&addressdetails=1&q=${encodeURIComponent(q)}`;
+  const res = await fetch(url, { headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error('Address search is unavailable right now');
+  const rows: any[] = await res.json();
+  return rows.map((r) => {
+    const a = r.address || {};
+    const street = [a.house_number, a.road].filter(Boolean).join(' ');
+    return { lat: Number(r.lat), lon: Number(r.lon), label: street || r.name || r.display_name.split(',')[0], detail: r.display_name.split(',').slice(1, 4).join(',').trim() };
+  });
 }

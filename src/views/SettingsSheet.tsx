@@ -1,12 +1,28 @@
 import { useState } from 'react';
 import { Data } from '../data';
-import { DEFAULTS, updateSettings, useSettings } from '../settings';
+import { DEFAULTS, GeoResult, searchAddress, updateSettings, useSettings } from '../settings';
 import { RouteBadge } from '../ui';
 
 export function SettingsSheet({ data, onClose }: { data: Data; onClose: () => void }) {
   const s = useSettings();
   const [routeInput, setRouteInput] = useState('');
   const [msg, setMsg] = useState('');
+  const [editing, setEditing] = useState<'home' | 'work' | null>(null);
+  const [addr, setAddr] = useState('');
+  const [found, setFound] = useState<GeoResult[] | null>(null);
+  const [searching, setSearching] = useState(false);
+
+  const find = async () => {
+    if (!addr.trim()) return;
+    setSearching(true); setFound(null);
+    try { setFound(await searchAddress(addr)); } catch (e: any) { setMsg(e.message); } finally { setSearching(false); }
+  };
+  const choose = (r: GeoResult) => {
+    const which = editing!;
+    updateSettings({ [which]: { lat: r.lat, lon: r.lon, label: `${which === 'home' ? 'Home' : 'Walmart'} · ${r.label}` } });
+    setMsg(`${which === 'home' ? 'Home' : 'Walmart'} set to ${r.label}. Saved on this device only.`);
+    setEditing(null); setAddr(''); setFound(null);
+  };
 
   const setPlace = (which: 'home' | 'work') => {
     navigator.geolocation?.getCurrentPosition(
@@ -48,8 +64,36 @@ export function SettingsSheet({ data, onClose }: { data: Data; onClose: () => vo
         </div>
 
         <h3>Places</h3>
-        <div className="place-row"><span>🏠 {s.home.label}</span><button className="btn small" onClick={() => setPlace('home')}>Use my location</button></div>
-        <div className="place-row"><span>🛒 {s.work.label}</span><button className="btn small" onClick={() => setPlace('work')}>Use my location</button></div>
+        <p className="fine">Saved only on this device. Search an address, or stand there and tap “Here”.</p>
+        {(['home', 'work'] as const).map((w) => (
+          <div key={w}>
+            <div className="place-row">
+              <span>{w === 'home' ? '🏠' : '🛒'} {s[w].label}</span>
+              <span className="place-actions">
+                <button className="btn small" onClick={() => { setEditing(editing === w ? null : w); setFound(null); setAddr(''); }}>Address</button>
+                <button className="btn small" onClick={() => setPlace(w)}>Here</button>
+              </span>
+            </div>
+            {editing === w && (
+              <div className="addr">
+                <div className="inline-form">
+                  <input autoFocus value={addr} onChange={(e) => setAddr(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && find()} placeholder={w === 'home' ? 'e.g. 123 Main St' : 'e.g. 300 Borough Dr'} />
+                  <button className="btn" onClick={find}>{searching ? '…' : 'Find'}</button>
+                </div>
+                {found && (found.length ? (
+                  <div className="list">
+                    {found.map((r, i) => (
+                      <button key={i} className="row" onClick={() => choose(r)}>
+                        <span className="row-icon">📍</span>
+                        <span className="row-main"><span className="row-title">{r.label}</span><span className="row-sub">{r.detail}</span></span>
+                      </button>
+                    ))}
+                  </div>
+                ) : <p className="fine">No matching address in Toronto.</p>)}
+              </div>
+            )}
+          </div>
+        ))}
         <button className="btn ghost small" onClick={() => { updateSettings({ home: DEFAULTS.home, work: DEFAULTS.work, maxWalk: DEFAULTS.maxWalk, commuteRoutes: DEFAULTS.commuteRoutes }); setMsg('Reset to defaults.'); }}>Reset places and routes</button>
         {msg && <p className="fine">{msg}</p>}
 

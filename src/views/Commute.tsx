@@ -3,7 +3,7 @@ import { Data, Departure, nearbyStops } from '../data';
 import { JourneyCard } from '../Journey';
 import { Alert, ArrivalsResponse, departuresAt, fetchAlerts, fetchArrivals } from '../live';
 import { Journey, plan } from '../planner';
-import { getSettings, updateSettings, useSettings } from '../settings';
+import { getSettings, isDefaultHome, updateSettings, useSettings } from '../settings';
 import { Empty, FeedPill, Icon, Mins, RouteBadge, Spinner, useNow } from '../ui';
 
 export function Commute({ data, openStop, openSettings }: { data: Data; openStop: (id: string) => void; openSettings: () => void }) {
@@ -84,6 +84,13 @@ export function Commute({ data, openStop, openSettings }: { data: Data; openStop
         <FeedPill status={state?.live?.status} updated={state?.at} />
         <label className="toggle"><input type="checkbox" checked={anyRoute} onChange={(e) => setAnyRoute(e.target.checked)} /> Any TTC route</label>
       </div>
+
+      {isDefaultHome(s) && (
+        <button className="hint" onClick={openSettings}>
+          <span style={{ fontSize: 22 }}>🏠</span>
+          <div><b>Set your exact home</b><span>Tap to add your address. It's saved on this phone only.</span></div>
+        </button>
+      )}
 
       {alerts.length > 0 && (
         <div className="alerts">
