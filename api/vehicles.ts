@@ -14,6 +14,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const v = e.vehicle;
       if (!v?.position) continue;
       const route = v.trip?.routeId || '';
+      if (!route) continue; // not in service (e.g. parked at a garage)
       if (routes.size && !routes.has(route)) continue;
       const { latitude: la, longitude: lo } = v.position;
       if (box && (la < box[0] || lo < box[1] || la > box[2] || lo > box[3])) continue;
