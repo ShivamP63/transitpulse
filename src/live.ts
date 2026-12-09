@@ -9,6 +9,7 @@ export type Vehicle = { id: string; label?: string; route: string; trip?: string
 export type Alert = { id: string; header: string; description: string; routes: string[]; stops: string[] };
 
 const cache = new Map<string, { at: number; data: ArrivalsResponse }>();
+export const clearLiveCache = () => cache.clear();
 
 export async function fetchArrivals(stopIds: string[], maxAgeMs = 15000): Promise<ArrivalsResponse> {
   const ids = [...new Set(stopIds)].sort();

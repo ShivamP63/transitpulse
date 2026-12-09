@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
 
-const OUT = new URL('../public/data/', import.meta.url);
+const OUT = process.env.GTFS_OUT ? new URL(`file://${process.env.GTFS_OUT.replace(/\/?$/, '/')}`) : new URL('../public/data/', import.meta.url);
 const PACKAGE_API =
   'https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/package_show?id=ttc-routes-and-schedules';
 const FALLBACK_URL =

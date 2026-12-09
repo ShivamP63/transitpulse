@@ -9,6 +9,7 @@ import { FeedPill, Icon } from '../ui';
 const COLORS = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#14b8a6', '#eab308'];
 const STC: [number, number] = [43.77445, -79.2579];
 const NEAR_RADIUS = 600; // metres shown around you when the map opens
+const GLIDE_MS = 4000; // how long a bus takes to slide to its new position
 
 type Me = { lat: number; lon: number; acc: number };
 
@@ -27,6 +28,8 @@ export function MapView({ data, focus, openStop, active }: {
   const [view, setView] = useState(0); // bumps when the map stops moving
   const [locMsg, setLocMsg] = useState('');
   const me = useRef<Me | null>(null);
+  const buses = useRef(new Map<string, { marker: L.Marker; from: L.LatLng; to: L.LatLng; start: number; html: string }>());
+  const raf = useRef(0);
   const lastFocus = useRef(0);
   const colorOf = (r: string) => COLORS[Math.max(0, routes.indexOf(r)) % COLORS.length];
 
@@ -132,6 +135,24 @@ export function MapView({ data, focus, openStop, active }: {
     }
   }, [focus?.n]);
 
+  // Move every bus marker smoothly towards its latest reported position.
+  function animate() {
+    cancelAnimationFrame(raf.current);
+    const step = () => {
+      const t = performance.now();
+      let moving = false;
+      for (const b of buses.current.values()) {
+        const k = Math.min(1, (t - b.start) / GLIDE_MS);
+        if (k < 1) moving = true;
+        const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; // ease in-out
+        b.marker.setLatLng([b.from.lat + (b.to.lat - b.from.lat) * e, b.from.lng + (b.to.lng - b.from.lng) * e]);
+      }
+      if (moving) raf.current = requestAnimationFrame(step);
+    };
+    raf.current = requestAnimationFrame(step);
+  }
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+
   // ---- route lines for selected routes ----
   useEffect(() => {
     const g = layers.current?.lines;
@@ -193,22 +214,35 @@ export function MapView({ data, focus, openStop, active }: {
     function draw(vs: Vehicle[]) {
       const g = layers.current?.buses;
       if (!g) return;
-      g.clearLayers();
+      const seen = new Set<string>();
+      const now = performance.now();
       for (const v of vs.slice(0, 700)) {
+        seen.add(v.id);
         const label = data.routeById.get(v.route)?.short || v.route || '?';
         const mine = routes.includes(v.route);
         const color = mine ? colorOf(v.route) : '#64748b';
-        const icon = L.divIcon({
-          className: 'bus-icon',
-          html: `<div class="bus ${mine ? '' : 'other'}" style="--c:${color}">${v.bearing != null ? `<i style="transform:rotate(${v.bearing}deg)"></i>` : ''}<span>${label}</span></div>`,
-          iconSize: [34, 34], iconAnchor: [17, 17],
-        });
+        const html = `<div class="bus ${mine ? '' : 'other'}" style="--c:${color}">${v.bearing != null ? `<i style="transform:rotate(${v.bearing}deg)"></i>` : ''}<span>${label}</span></div>`;
         const age = v.time ? Math.round(Date.now() / 1000 - v.time) : null;
         const dist = me.current ? Math.round(L.latLng(me.current.lat, me.current.lon).distanceTo([v.lat, v.lon])) : null;
-        L.marker([v.lat, v.lon], { icon, zIndexOffset: mine ? 1000 : 0 })
-          .bindPopup(`<div class="popup"><strong>Route ${label} · ${data.routeById.get(v.route)?.long || ''}</strong><small>Bus ${v.label || v.id}${age !== null ? ` · seen ${age < 60 ? `${age}s` : `${Math.round(age / 60)} min`} ago` : ''}${dist !== null ? ` · ${dist < 1000 ? `${dist} m` : `${(dist / 1000).toFixed(1)} km`} from you` : ''}</small></div>`)
-          .addTo(g);
+        const popup = `<div class="popup"><strong>Route ${label} · ${data.routeById.get(v.route)?.long || ''}</strong><small>Bus ${v.label || v.id}${age !== null ? ` · seen ${age < 60 ? `${age}s` : `${Math.round(age / 60)} min`} ago` : ''}${dist !== null ? ` · ${dist < 1000 ? `${dist} m` : `${(dist / 1000).toFixed(1)} km`} from you` : ''}</small></div>`;
+        const target = L.latLng(v.lat, v.lon);
+        const ex = buses.current.get(v.id);
+        if (ex) {
+          // glide from where the marker is now to the newly reported position
+          ex.from = ex.marker.getLatLng();
+          ex.to = target;
+          ex.start = now;
+          if (ex.html !== html) { ex.marker.setIcon(L.divIcon({ className: 'bus-icon', html, iconSize: [34, 34], iconAnchor: [17, 17] })); ex.html = html; }
+          ex.marker.setZIndexOffset(mine ? 1000 : 0);
+          ex.marker.setPopupContent(popup);
+        } else {
+          const marker = L.marker(target, { icon: L.divIcon({ className: 'bus-icon', html, iconSize: [34, 34], iconAnchor: [17, 17] }), zIndexOffset: mine ? 1000 : 0 })
+            .bindPopup(popup).addTo(g);
+          buses.current.set(v.id, { marker, from: target, to: target, start: now, html });
+        }
       }
+      for (const [id, b] of buses.current) if (!seen.has(id)) { g.removeLayer(b.marker); buses.current.delete(id); }
+      animate();
     }
     load();
     const id = setInterval(load, 15000);
