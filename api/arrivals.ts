@@ -1,4 +1,4 @@
-// GET /api/arrivals?stops=4701,4706
+// GET /api/arrivals?stops=9901,9906
 // Live TTC predictions for the given stops, straight from the TTC trip-updates feed.
 // For every trip that serves one of those stops, the trip's remaining predicted stops are
 // returned too, so the app can work out transfers and which branch (e.g. 134 vs 134D) it is.

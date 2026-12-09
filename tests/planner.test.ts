@@ -8,10 +8,10 @@ let data: Data;
 beforeAll(async () => { data = await loadFixtureData(buildFixtureData()); });
 afterEach(() => { vi.unstubAllGlobals(); clearLiveCache(); });
 
-const HOME = { lat: 43.7981, lon: -79.2281 };
-const STC = { lat: 43.7745, lon: -79.258 };
-const NUGGET = { lat: 43.78, lon: -79.25 };
-const SHEPPARD_MARKHAM = { lat: 43.8, lon: -79.21 };
+const HOME = { lat: 43.7368, lon: -79.3328 };
+const STC = { lat: 43.7132, lon: -79.3627 };
+const NUGGET = { lat: 43.7187, lon: -79.3547 };
+const SHEPPARD_MARKHAM = { lat: 43.7387, lon: -79.3147 };
 // Wednesday 9 Dec 2026, 08:01 local
 const NOW = new Date(2026, 11, 9, 8, 1).getTime() / 1000;
 
@@ -32,15 +32,15 @@ const serve = (body: ArrivalsResponse) => vi.stubGlobal('fetch', vi.fn(async () 
 
 describe('matching live trips to branches', () => {
   it('recognises a live 134 trip as the 134D southbound pattern from the stops it serves', () => {
-    const m = patternForTrip(data, '134', [['4701', NOW + 300], ['C1', NOW + 660], ['C2', NOW + 1140]], '4701');
+    const m = patternForTrip(data, '134', [['9901', NOW + 300], ['C1', NOW + 660], ['C2', NOW + 1140]], '9901');
     expect(m?.p.b).toBe('134D');
     expect(m?.p.dl).toBe('South');
     expect(m?.k).toBe(0);
   });
 
   it('shows live buses first and only fills in timetable trips after them', () => {
-    const l = live([['L1', '134', '4701', NOW + 360], ['L1', '134', 'C1', NOW + 720]]);
-    const deps = departuresAt(data, l, '4701', NOW, NOW + 3600);
+    const l = live([['L1', '134', '9901', NOW + 360], ['L1', '134', 'C1', NOW + 720]]);
+    const deps = departuresAt(data, l, '9901', NOW, NOW + 3600);
     expect(deps[0]).toMatchObject({ source: 'live', time: NOW + 360 });
     expect(deps.slice(1).every((d) => d.source === 'scheduled' && d.time > NOW + 360 + 300)).toBe(true);
   });
@@ -48,11 +48,11 @@ describe('matching live trips to branches', () => {
 
 describe('trip planner', () => {
   it('plans a direct 134D from home to Scarborough Centre using the live prediction', async () => {
-    serve(live([['L1', '134', '4701', NOW + 360], ['L1', '134', 'C1', NOW + 720], ['L1', '134', '14766', NOW + 1800]]));
+    serve(live([['L1', '134', '9901', NOW + 360], ['L1', '134', 'C1', NOW + 720], ['L1', '134', '14766', NOW + 1800]]));
     const r = await plan(data, HOME, STC, { maxWalk: 600, now: NOW });
     const first = r.journeys[0];
     expect(first.legs).toHaveLength(1);
-    expect(first.legs[0]).toMatchObject({ route: '134', branch: '134D', from: '4701', to: '14766', source: 'live', arrLive: true });
+    expect(first.legs[0]).toMatchObject({ route: '134', branch: '134D', from: '9901', to: '14766', source: 'live', arrLive: true });
     expect(first.arriveAt).toBeGreaterThan(NOW + 1800);
   });
 
@@ -78,7 +78,7 @@ describe('trip planner', () => {
   });
 
   it('says when no stop is within walking distance', async () => {
-    const r = await plan(data, { lat: 43.65, lon: -79.38 }, STC, { maxWalk: 600, now: NOW });
+    const r = await plan(data, { lat: 43.5887, lon: -79.4847 }, STC, { maxWalk: 600, now: NOW });
     expect(r.noStopsNear).toBe('from');
   });
 });

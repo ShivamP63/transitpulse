@@ -8,12 +8,12 @@ const feed = T.FeedMessage.encode(T.FeedMessage.create({
   header: { gtfsRealtimeVersion: '2.0', timestamp: now - 20 },
   entity: [
     { id: 'e1', tripUpdate: { trip: { tripId: '62010020', routeId: '134' }, vehicle: { id: '8123' }, stopTimeUpdate: [
-      { stopSequence: 1, stopId: '4701', departure: { time: now + 300 } },
+      { stopSequence: 1, stopId: '9901', departure: { time: now + 300 } },
       { stopSequence: 2, stopId: 'C1', arrival: { time: now + 900 } },
       { stopSequence: 3, stopId: 'X', scheduleRelationship: 2 }, // NO_DATA
       { stopSequence: 4, stopId: '14766', arrival: { time: now + 1800 } },
     ] } },
-    { id: 'e2', tripUpdate: { trip: { tripId: 'c', routeId: '85', scheduleRelationship: 3 }, stopTimeUpdate: [{ stopId: '4701', arrival: { time: now + 60 } }] } },
+    { id: 'e2', tripUpdate: { trip: { tripId: 'c', routeId: '85', scheduleRelationship: 3 }, stopTimeUpdate: [{ stopId: '9901', arrival: { time: now + 60 } }] } },
     { id: 'v1', vehicle: { trip: { tripId: '62010020', routeId: '134' }, vehicle: { id: '8123' }, position: { latitude: 43.79, longitude: -79.23, bearing: 180 }, timestamp: now - 10 } },
     { id: 'v2', vehicle: { vehicle: { id: '9999' }, position: { latitude: 43.794, longitude: -79.243 }, timestamp: now - 10 } }, // parked, no route
     { id: 'v3', vehicle: { trip: { routeId: '54' }, vehicle: { id: '1001' }, position: { latitude: 43.70, longitude: -79.40 }, timestamp: now - 10 } },
@@ -34,15 +34,15 @@ beforeEach(() => {
 
 describe('/api/arrivals', () => {
   it('returns live predictions for the requested stops, skipping cancelled trips and NO_DATA stops', async () => {
-    const { body, res } = await call((await import('../api/arrivals')).default, { stops: '4701,14766' });
-    expect(body.arrivals.map((a: any) => [a.stop, a.route])).toEqual([['4701', '134'], ['14766', '134']]);
-    expect(body.trips['62010020'].stops.map((s: any) => s[0])).toEqual(['4701', 'C1', '14766']);
+    const { body, res } = await call((await import('../api/arrivals')).default, { stops: '9901,14766' });
+    expect(body.arrivals.map((a: any) => [a.stop, a.route])).toEqual([['9901', '134'], ['14766', '134']]);
+    expect(body.trips['62010020'].stops.map((s: any) => s[0])).toEqual(['9901', 'C1', '14766']);
     expect(body.status.stale).toBe(false);
     expect(res.headers['Cache-Control']).toContain('s-maxage=15');
   });
 
   it('identifies itself to the TTC feed', async () => {
-    await call((await import('../api/arrivals')).default, { stops: '4701' });
+    await call((await import('../api/arrivals')).default, { stops: '9901' });
     const [url, opts] = (fetch as any).mock.calls[0];
     expect(url).toBe('https://gtfsrt.ttc.ca/trips/update?format=binary');
     expect(opts.headers['User-Agent']).toMatch(/^TransitPulse\//);
