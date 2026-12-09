@@ -233,6 +233,7 @@ h3 { margin: 22px 0 6px; font-size: 15px; }
 .map-status { display: flex; gap: 6px; pointer-events: auto; }
 .map-status .pill { background: rgba(19, 26, 46, .92); backdrop-filter: blur(8px); }
 .fab { position: absolute; z-index: 500; right: 14px; bottom: 18px; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
+.dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.88) saturate(.35); }
 .bus-icon { background: none; border: 0; }
 .bus { position: relative; width: 34px; height: 34px; border-radius: 50%; background: var(--c); border: 2px solid #fff; display: grid; place-items: center; box-shadow: 0 3px 10px rgba(0, 0, 0, .5); }
 .bus span { font-size: 11px; font-weight: 800; color: #fff; letter-spacing: -.03em; }

@@ -30,4 +30,4 @@ Use `GTFS_ZIP=/path/to/opendata_ttc_schedules.zip npm run data` to build from a 
 
 ## Data and licence
 
-Contains information licensed under the Open Government Licence – Toronto. TransitPulse is an independent personal project, not an official TTC or City of Toronto app. Map tiles © OpenStreetMap contributors © CARTO.
+Contains information licensed under the Open Government Licence – Toronto. TransitPulse is an independent personal project, not an official TTC or City of Toronto app. Map tiles © OpenStreetMap contributors.
