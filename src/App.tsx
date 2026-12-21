@@ -41,11 +41,12 @@ export function App() {
   const showOnMap = (f: { route?: string; stop?: string }) => { go('map'); setMapFocus({ ...f, n: Date.now() }); };
 
   if (error) return <div className="boot"><h1>TransitPulse</h1><p>Couldn’t load TTC data: {error}</p><button className="btn" onClick={() => location.reload()}>Try again</button></div>;
-  if (!data) return <div className="boot"><div className="logo">TP</div><Spinner label="Loading TTC routes…" /></div>;
+  if (!data) return <div className="boot"><div className="transit-wordmark"><span className="transit-symbol" aria-hidden="true"><i/><i/><i/></span>TransitPulse</div><Spinner label="Loading TTC routes…" /></div>;
 
   const top = stack[stack.length - 1];
   return (
     <div className="app">
+      <header className="transit-header"><div className="transit-wordmark"><span className="transit-symbol" aria-hidden="true"><i/><i/><i/></span>TransitPulse</div><span className="transit-city">TORONTO · TTC</span></header>
       <main className={top && top.kind !== 'settings' ? 'hidden' : ''}>
         <section hidden={tab !== 'commute'}>{tab === 'commute' && <Commute data={data} openStop={openStop} openSettings={() => push({ kind: 'settings' })} />}</section>
         <section hidden={tab !== 'map'} className="map-section"><MapView data={data} focus={mapFocus} openStop={openStop} active={tab === 'map' && !top} /></section>
@@ -62,9 +63,9 @@ export function App() {
       {top?.kind === 'route' && <RoutePage key={top.id} data={data} routeId={top.id} onBack={back} openStop={openStop} showOnMap={(r) => showOnMap({ route: r })} />}
       {top?.kind === 'settings' && <SettingsSheet data={data} onClose={back} />}
 
-      <nav className="tabs">
+      <nav className="tabs" aria-label="Main navigation">
         {([['commute', 'home', 'Commute'], ['map', 'map', 'Map'], ['search', 'search', 'Search'], ['plan', 'route', 'Plan']] as const).map(([t, icon, label]) => (
-          <button key={t} className={tab === t && (!top || top.kind === 'settings') ? 'on' : ''} onClick={() => go(t)}>
+          <button key={t} className={tab === t && (!top || top.kind === 'settings') ? 'on' : ''} aria-current={tab === t && (!top || top.kind === 'settings') ? 'page' : undefined} onClick={() => go(t)}>
             <Icon name={icon} /><span>{label}</span>
           </button>
         ))}

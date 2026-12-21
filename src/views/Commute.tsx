@@ -61,13 +61,12 @@ export function Commute({ data, openStop, openSettings }: { data: Data; openStop
   useEffect(() => { fetchAlerts(s.commuteRoutes).then((r) => setAlerts(r.alerts)).catch(() => {}); }, [s.commuteRoutes.join()]);
 
   const upcoming = useMemo(() => (state?.journeys || []).filter((j) => j.leaveAt > now - 120), [state, now]);
-  const greeting = (() => { const h = new Date().getHours(); return h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; })();
 
   return (
     <div className="page">
       <header className="top">
         <div>
-          <div className="eyebrow">{greeting}</div>
+          <div className="eyebrow">Your commute</div>
           <h1>{dir === 'toWork' ? 'To work' : 'Home'}</h1>
         </div>
         <div className="top-actions">
@@ -77,8 +76,8 @@ export function Commute({ data, openStop, openSettings }: { data: Data; openStop
       </header>
 
       <div className="segmented" role="tablist">
-        <button className={dir === 'toWork' ? 'on' : ''} onClick={() => updateSettings({ direction: 'toWork' })}>🏠 → Work</button>
-        <button className={dir === 'toHome' ? 'on' : ''} onClick={() => updateSettings({ direction: 'toHome' })}>Work → 🏠</button>
+        <button className={dir === 'toWork' ? 'on' : ''} onClick={() => updateSettings({ direction: 'toWork' })}>Home → Work</button>
+        <button className={dir === 'toHome' ? 'on' : ''} onClick={() => updateSettings({ direction: 'toHome' })}>Work → Home</button>
       </div>
 
       <div className="status-row">
@@ -88,7 +87,7 @@ export function Commute({ data, openStop, openSettings }: { data: Data; openStop
 
       {!s.home && (
         <button className="hint" onClick={openSettings}>
-          <span style={{ fontSize: 22 }}>🏠</span>
+          <span className="hint-icon"><Icon name="home" /></span>
           <div><b>Set your home</b><span>Tap to add your address and see your commute. It's saved on this phone only.</span></div>
         </button>
       )}
@@ -105,9 +104,7 @@ export function Commute({ data, openStop, openSettings }: { data: Data; openStop
       )}
 
       {!s.home ? (
-        <Empty title="Add your home to plan your commute" icon="🏠">
-          Set your home (and work, if it isn't Scarborough Centre) in Settings. Meanwhile, the Map, Search and Plan tabs work anywhere on the TTC.
-        </Empty>
+        <div className="commute-guide"><h2>Plan a trip across Toronto</h2><p>Use Search for a stop or route, Map for live vehicles, or Plan for a direct or one-transfer journey. Save your home to get personalised commute options.</p></div>
       ) : !state ? <Spinner label="Finding your next bus…" /> : upcoming.length ? (
         <>
           <JourneyCard data={data} j={upcoming[0]} now={now} featured onStop={openStop} />

@@ -273,3 +273,50 @@ h3 { margin: 22px 0 6px; font-size: 15px; }
   .page { padding-top: 32px; }
   h1 { font-size: 34px; }
 }
+
+/* City wayfinding: warm white timetable paper, red linework and clear departures. */
+:root{--bg:#f9f7f2;--surface:#fff;--surface-2:#f1eee6;--line:#dcd8cd;--text:#212723;--muted:#535c55;--faint:#626b64;--red:#c92332;--green:#16804b;--amber:#97610b;--blue:#286389;--radius:7px;color-scheme:light;font-family:Inter,Arial,system-ui,sans-serif}
+.transit-header{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;z-index:1001;top:0;height:55px;padding:0 max(18px,calc((100% - 680px)/2));border-bottom:1px solid var(--line);background:#fffdf7}
+.transit-wordmark{display:inline-flex;gap:10px;align-items:center;font-size:22px;font-weight:800;letter-spacing:-.065em;color:#242923}
+.transit-symbol{width:26px;height:23px;position:relative;display:inline-block;flex:none}
+.transit-symbol i{position:absolute;height:3px;background:#c92332;transform:rotate(-26deg);width:24px;left:0}
+.transit-symbol i:first-child{top:5px}.transit-symbol i:nth-child(2){top:11px;width:17px}.transit-symbol i:nth-child(3){top:17px;width:10px}
+.transit-city{font-size:10px;font-weight:650;color:#6b6d63;white-space:nowrap;letter-spacing:.09em}
+.page{max-width:720px;padding:24px 20px 24px}
+.top{align-items:center;margin-bottom:19px}.eyebrow{font-size:12px;letter-spacing:0;text-transform:none;color:#686f64;font-weight:600}
+h1{font-weight:750;letter-spacing:-.055em;font-size:37px;line-height:1.1}
+h2.section{font-size:15px;color:#292f29;text-transform:none;letter-spacing:-.01em;font-weight:750;margin-top:27px}
+.fine{color:#686f64;line-height:1.6}
+.tabs{background:#fffdf7;border-top:1px solid #d5d0c3;box-shadow:0 -4px 20px #302e2510}
+.tabs button{position:relative;color:#686f64;gap:4px;font-size:12px}
+.tabs button.on{color:#94202a;font-weight:750}.tabs button.on::before{content:"";position:absolute;top:0;width:38px;height:3px;background:var(--red)}
+.icon-btn,.back,.btn{border-radius:5px;background:#fff;border-color:#d5d0c3;box-shadow:none}
+.btn{font-size:14px}.btn:hover,.icon-btn:hover{background:#f1eee6}
+.segmented{border:1px solid #cdc8bb;border-radius:5px;background:#ece9df;padding:3px;gap:3px}
+.segmented button{border-radius:3px;color:#525c52}.segmented button.on{background:#fff;border:1px solid #b5aa99;box-shadow:0 1px 2px #332c2020;color:#b41f2c}
+.pill{background:none;border:1px solid #c9c8bb;border-radius:4px;font-size:11.5px}
+.pill.ok{color:#12653b;background:#e7f2e8;border-color:#c1d8c6}.pill.warn{color:#88590f;background:#fff3d8;border-color:#e3ce9b}.pill.bad{color:#a52d35;background:#fbe7e3;border-color:#e7bdb6}.mins.live b{color:#116b3e}.mins.sched b{color:#222b24;opacity:1}
+.badge,.badge.sm,.badge.lg{border-radius:3px}.badge.express{background:#13734c}.badge.night{background:#294f7d}
+.journey,.stop-board,.dep-group{border-radius:6px;box-shadow:0 1px 2px #302e2509}
+.journey.featured{background:#fff;border-color:#d0cabd;border-left:4px solid var(--red);box-shadow:0 4px 12px #302e2510;padding:19px 17px}
+.src.live{background:#e8f3e9;color:#156a40}.src.sched{background:#fff0cc;color:#805805}
+.stop-board-head{font-size:15px}.dep-row{border-top-color:#e3e0d6}.dep-time{background:#f1eee6;border-radius:5px}.dep-time small{color:#59625a}
+.searchbox,.planner-box,.field,.route-tile,.variant,.row-icon,.alert,.empty,.hint{border-radius:5px}
+.searchbox{background:#fff;border-color:#c8c4b7}.searchbox:focus-within{outline:2px solid #c92332;outline-offset:1px}
+.row{border-radius:0;border-bottom:1px solid #e0ddd3}.row:hover{background:#f0eee4}.row-title{font-weight:650}
+.hint{background:#fff;border-color:#d8d0be;padding:17px;border-left:4px solid #c92332}
+.hint-icon{display:grid;place-items:center;width:33px;color:#c92332;flex:none}
+.commute-guide{border-block:1px solid var(--line);padding:22px 0;margin:21px 0;color:var(--muted)}
+.commute-guide h2{font-size:18px;color:var(--text);margin:0 0 8px;letter-spacing:-.025em}.commute-guide p{font-size:14px;line-height:1.6;margin:0}
+.empty{background:#fff;text-align:left;border:1px dashed #c6c2b4}.empty-icon{font-size:26px}.empty strong{font-size:17px}
+.sheet{background:#fffdf7;border-radius:10px 10px 0 0}.sheet .searchbox,.sheet .row-icon{background:#f4f1e8}
+.map-section{top:55px}.map{background:#e8e6de}.dark-tiles{filter:none}
+.mchip{background:#fffdf7f2;color:#424940;border-radius:5px;box-shadow:0 1px 5px #2222}.mchip.on{color:#1f2620;background:#fff;border-color:var(--c,var(--red));box-shadow:inset 0 -3px var(--c,var(--red))}
+.map-status .pill{background:#fffdf7ed}.map-status .pill.ok{color:#11643a}
+.fab{background:#fff;box-shadow:0 4px 15px #302e2526;border-radius:6px;color:#286389}.fab.small{border-radius:5px}
+.leaflet-control-attribution{background:#fffdf7d9!important;color:#545d53!important}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#fff;color:#222b24}
+.place-label{background:#fffdf7;color:#1b211c;border:1px solid #c9c6ba;border-radius:3px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #b41f2c;outline-offset:3px}
+@media(min-width:850px){.transit-header{height:63px;padding:0 30px}.map-section{top:63px;left:206px;bottom:0}.tabs{top:63px;left:0;right:auto;bottom:0;width:206px;height:auto;display:flex;flex-direction:column;gap:4px;justify-content:flex-start;padding:25px 12px;border-top:0;border-right:1px solid var(--line)}.tabs button{flex-direction:row;justify-content:flex-start;padding:14px 15px;gap:13px;font-size:14px}.tabs button.on{background:#f6e4e1;border-radius:4px}.tabs button.on::before{height:26px;width:3px;left:0;top:11px}.app main,.app>.detail{margin-left:206px}.app main{padding-bottom:20px}.detail{padding-bottom:32px}.page{padding-top:38px}}
+@media(max-width:420px){.page{padding-inline:16px}.transit-header{padding-inline:16px}.transit-wordmark{font-size:20px}.transit-city{font-size:9px}.dep-row .times{gap:6px}.dep-row .mins b{font-size:14px}.dep-times{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
